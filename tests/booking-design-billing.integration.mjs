@@ -50,7 +50,7 @@ try{
  // Special-day availability: offer a free gap that starts when a previous booking/block ends, even off the 90-minute grid.
  const ninety=(await request(a.root+'/services','POST',{name:'Servicio de 90 minutos',price:20000,duration:90,duration_auto:false},a.cookie)).data.id;
  db.prepare('UPDATE businesses SET slot_interval_min=90 WHERE id=?').run(a.b.id);
- await request(a.root+'/exceptions','POST',{date:tomorrow,closed:false,start_time:'09:30',end_time:'22:00'},a.cookie);
+ await request(a.root+'/tools/exceptions','POST',{date:tomorrow,closed:false,start_time:'09:30',end_time:'22:00'},a.cookie);
  await request(a.root+'/blocks','POST',{date:tomorrow,start_time:'14:30',end_time:'16:00',all_day:false},a.cookie);
  await request(a.root+'/blocks','POST',{date:tomorrow,start_time:'17:30',end_time:'19:00',all_day:false},a.cookie);
  const gapNinety=(await request(publicRoot+'/availability?date='+tomorrow+'&serviceIds='+ninety)).data;
