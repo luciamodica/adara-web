@@ -47,6 +47,19 @@ try{
  await request(schedule,'PUT',{booking_available_until:null},a.cookie);
  const restoredDay=(await availability(afterLimit)).data;
  check(()=>assert.ok((restoredDay).slots.includes('10:00')));
+ // Special-day availability: offer a free gap that starts when a previous booking/block ends, even off the 90-minute grid.
+ const ninety=(await request(a.root+'/services','POST',{name:'Servicio de 90 minutos',price:20000,duration:90,duration_auto:false},a.cookie)).data.id;
+ db.prepare('UPDATE businesses SET slot_interval_min=90 WHERE id=?').run(a.b.id);
+ await request(a.root+'/exceptions','POST',{date:tomorrow,closed:false,start_time:'09:30',end_time:'22:00'},a.cookie);
+ await request(a.root+'/blocks','POST',{date:tomorrow,start_time:'14:30',end_time:'16:00',all_day:false},a.cookie);
+ await request(a.root+'/blocks','POST',{date:tomorrow,start_time:'17:30',end_time:'19:00',all_day:false},a.cookie);
+ const gapNinety=(await request(publicRoot+'/availability?date='+tomorrow+'&serviceIds='+ninety)).data;
+ const gapSixty=(await request(publicRoot+'/availability?date='+tomorrow+'&serviceIds='+sid)).data;
+ check(()=>assert.ok(gapNinety.slots.includes('16:00'),'90-minute service should fit exactly between occupied intervals'));
+ check(()=>assert.ok(gapSixty.slots.includes('16:00'),'60-minute service should also be offered in the same free gap'));
+ db.prepare('DELETE FROM blocks WHERE business_id=? AND date=?').run(a.b.id,tomorrow);
+ db.prepare('DELETE FROM calendar_exceptions WHERE business_id=? AND date=?').run(a.b.id,tomorrow);
+ db.prepare('UPDATE businesses SET slot_interval_min=30 WHERE id=?').run(a.b.id);
  const extra=(await request(a.root+'/services','POST',{name:'Largo extra',price:3000,no_extra_time:true,duration_auto:true},a.cookie)).data.id;
  const extraRow=db.prepare('SELECT duration_min,duration_auto FROM services WHERE id=?').get(extra);
  check(()=>assert.deepEqual(extraRow,{duration_min:0,duration_auto:0}));
